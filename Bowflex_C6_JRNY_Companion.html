@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>C6 RideStudio — Bowflex C6 Companion</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#090D16',
+            panel: '#111827',
+            card: '#182235',
+            accentCyan: '#22D3EE',
+            accentGreen: '#10B981',
+            accentAmber: '#F59E0B',
+            accentRed: '#EF4444',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar for dark dashboard */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0B1120; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    /* Smooth range slider styling */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: transparent;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 9999px;
+      background: #1E293B;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 22px;
+      width: 22px;
+      border-radius: 9999px;
+      background: #22D3EE;
+      margin-top: -7px;
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.6);
+      cursor: pointer;
+    }
+    .pulse-ring {
+      animation: pulseRing 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      50% { transform: scale(1.05); opacity: 0.4; }
+      100% { transform: scale(0.95); opacity: 0.9; }
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-slate-100 min-h-screen flex flex-col font-sans selection:bg-cyan-500/30">
+
+  <!-- Toast Notification Container (Replaces alert/confirm) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation & Connection Bar -->
+  <header class="bg-panel/95 backdrop-blur border-b border-slate-800/80 px-4 py-3 sticky top-0 z-40">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight leading-none">C6 <span class="text-cyan-400">RideStudio</span></h1>
+          <p class="text-[11px] text-slate-400 font-medium tracking-wider uppercase mt-0.5">Bowflex C6 / Schwinn IC4 Companion</p>
+        </div>
+      </div>
+
+      <!-- Status & Controls -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Connection Status Badge -->
+        <div id="conn-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/90 border border-slate-700 text-xs font-bold tracking-wide text-slate-300">
+          <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+          <span id="conn-text">DISCONNECTED</span>
+        </div>
+
+        <!-- Bluetooth Connect Button -->
+        <button id="btn-connect-ble" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition flex items-center gap-2 shadow-lg shadow-cyan-500/20 active:scale-95">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M17.71 7.71L12 2h-1v7.59L6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 11 14.41V22h1l5.71-5.71-4.3-4.29 4.3-4.29zM13 5.83l1.88 1.88L13 9.59V5.83zm1.88 10.46L13 18.17v-3.76l1.88 1.88z"/>
+          </svg>
+          <span>Connect C6</span>
+        </button>
+
+        <!-- Demo / Sim Mode Toggle -->
+        <button id="btn-toggle-sim" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold text-sm transition flex items-center gap-2 active:scale-95">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span id="sim-btn-label">Demo Mode</span>
+        </button>
+
+        <!-- Audio Coaching Toggle -->
+        <button id="btn-toggle-audio" class="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25 font-bold text-xs transition flex items-center gap-1.5" title="Toggle Audio Voice & Chime Cues">
+          <svg id="audio-icon-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+          </svg>
+          <svg id="audio-icon-off" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+          </svg>
+          <span class="hidden sm:inline">Coach Audio</span>
+        </button>
+
+        <!-- Workout Timer Controls -->
+        <div class="flex items-center bg-slate-900 border border-slate-700 rounded-xl p-1 gap-1">
+          <button id="btn-workout-start" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">Start</button>
+          <button id="btn-workout-pause" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs transition hidden">Pause</button>
+          <button id="btn-workout-finish" class="px-3 py-1.5 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white font-bold text-xs transition">Finish</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 lg:p-5 flex flex-col gap-4">
+
+    <!-- Simulation Controls Banner (Visible only in Demo Mode) -->
+    <div id="sim-panel" class="hidden bg-amber-500/10 border border-amber-500/40 rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-black text-xs uppercase tracking-wider">Sim Mode Active</span>
+        <p class="text-xs sm:text-sm text-amber-200/90 font-medium">Drag sliders to simulate pedaling speed, cadence, and resistance without hardware.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-5 flex-1 justify-end min-w-[260px]">
+        <div class="flex items-center gap-3 w-48 sm:w-56">
+          <span class="text-xs font-bold text-amber-300 w-16">Cadence</span>
+          <input id="sim-cadence-slider" type="range" min="0" max="125" value="80" class="flex-1">
+          <span id="sim-cadence-val" class="font-mono text-sm font-bold text-white w-12 text-right">80</span>
+        </div>
+        <div class="flex items-center gap-3 w-48 sm:w-56">
+          <span class="text-xs font-bold text-amber-300 w-16">Resist.</span>
+          <input id="sim-resistance-slider" type="range" min="0" max="100" value="35" class="flex-1">
+          <span id="sim-resistance-val" class="font-mono text-sm font-bold text-white w-12 text-right">35</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Grid: Video Player (Left 7 cols) & Live Target Coach (Right 5 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- Left: YouTube Player + Loader -->
+      <section class="lg:col-span-7 flex flex-col gap-3">
+        <div class="bg-panel border border-slate-800 rounded-2xl overflow-hidden shadow-xl flex flex-col">
+          <!-- YouTube URL Bar -->
+          <div class="p-2.5 sm:p-3 border-b border-slate-800 flex flex-wrap items-center gap-2 bg-slate-900/60">
+            <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+              <svg class="w-5 h-5 text-red-500 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+              </svg>
+              <input id="yt-url-input" type="text" placeholder="Paste YouTube URL or Video ID (e.g. scenic ride or spin class)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition">
+            </div>
+            <button id="btn-load-yt" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-white transition">Load Video</button>
+            <a id="btn-open-yt-external" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3 py-1.5 rounded-lg bg-red-600/20 hover:bg-red-600/35 border border-red-500/40 text-xs font-bold text-red-300 transition flex items-center gap-1.5" title="Open video directly on YouTube">
+              <span>Open on YouTube</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            </a>
+          </div>
+          <!-- Local file:// protocol warning banner -->
+          <div id="file-protocol-warning" class="hidden px-3 py-2 bg-amber-500/15 border-b border-amber-500/30 text-amber-200 text-xs flex items-center gap-2">
+            <svg class="w-4 h-4 shrink-0 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+            <span>Opened via <code class="font-mono bg-amber-950/60 px-1 rounded">file://</code>. YouTube embeds often fail (Error 153) without an HTTP origin. Serve via <code class="font-mono bg-amber-950/60 px-1 rounded">python3 -m http.server 8000</code> and open <code class="font-mono bg-amber-950/60 px-1 rounded">http://localhost:8000</code>, or use <strong>Open on YouTube</strong>.</span>
+          </div>
+          <!-- Responsive 16:9 Player Wrapper -->
+          <div class="relative w-full aspect-video bg-black flex items-center justify-center">
+            <div id="yt-player" class="w-full h-full"></div>
+            <div id="yt-placeholder" class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 to-slate-950 p-6 text-center">
+              <div class="w-16 h-16 rounded-2xl bg-slate-800/80 flex items-center justify-center mb-3 border border-slate-700">
+                <svg class="w-8 h-8 text-red-500" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              </div>
+              <h3 class="text-base font-bold text-slate-200">No Video Loaded</h3>
+              <p class="text-xs text-slate-400 max-w-sm mt-1">Paste any YouTube scenic cycling ride or class URL above, or click <span class="text-cyan-400 font-semibold">Start</span> to train with the workout timer alone.</p>
+            </div>
+            <!-- YouTube Error Overlay Fallback -->
+            <div id="yt-error-overlay" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-950/95 p-6 text-center z-10">
+              <div class="w-14 h-14 rounded-2xl bg-red-500/15 border border-red-500/40 flex items-center justify-center mb-3">
+                <svg class="w-7 h-7 text-red-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+              <h3 id="yt-error-title" class="text-base font-bold text-red-300">Video Embed Blocked</h3>
+              <p id="yt-error-desc" class="text-xs text-slate-300 max-w-md mt-1 mb-4">This video could not be embedded in the player.</p>
+              <a id="yt-error-open-btn" href="#" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm transition shadow-lg flex items-center gap-2">
+                <span>Open on YouTube</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Live Target Coaching & Comparison Gauge -->
+      <section class="lg:col-span-5 flex flex-col gap-3">
+        <div id="coach-card" class="bg-panel border-2 border-slate-800 rounded-2xl p-4 sm:p-5 flex-1 flex flex-col justify-between shadow-xl transition-colors duration-300">
+          <!-- Header -->
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-widest text-slate-400">Active Challenge Segment</span>
+              <h2 id="active-seg-label" class="text-xl sm:text-2xl font-black text-white mt-0.5 leading-tight">Ready to Ride</h2>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-slate-400">Elapsed</span>
+              <div id="metric-time" class="font-mono text-2xl sm:text-3xl font-extrabold text-cyan-400 leading-none mt-0.5">00:00</div>
+            </div>
+          </div>
+
+          <!-- Big Target vs Actual Comparison -->
+          <div class="my-4 bg-slate-900/80 rounded-2xl p-4 border border-slate-800 flex flex-col items-center justify-center text-center">
+            <div id="coach-status-badge" class="px-4 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-xs font-black uppercase tracking-widest text-slate-300 mb-3">
+              WAITING FOR TARGET
+            </div>
+
+            <div class="w-full grid grid-cols-2 gap-4 items-center">
+              <div class="border-r border-slate-800 pr-2">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Current Speed</div>
+                <div class="flex items-baseline justify-center gap-1 mt-1">
+                  <span id="coach-current-speed" class="font-mono text-4xl sm:text-5xl font-black text-white">0.0</span>
+                  <span class="text-xs font-bold text-slate-400">MPH</span>
+                </div>
+              </div>
+              <div class="pl-2">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-cyan-400">Target Speed</div>
+                <div class="flex items-baseline justify-center gap-1 mt-1">
+                  <span id="coach-target-speed" class="font-mono text-4xl sm:text-5xl font-black text-cyan-400">--</span>
+                  <span class="text-xs font-bold text-slate-400">MPH</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Visual Comparison Bar -->
+            <div class="w-full mt-4">
+              <div class="relative h-4 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                <!-- Center target zone indicator -->
+                <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-1/4 bg-emerald-500/20 border-x border-emerald-500/40"></div>
+                <!-- Moving marker -->
+                <div id="coach-gauge-marker" class="absolute top-0 bottom-0 w-2 bg-white rounded-full shadow-[0_0_10px_#fff] transition-all duration-300" style="left: 50%; transform: translateX(-50%);"></div>
+              </div>
+              <div class="flex justify-between text-[10px] font-bold text-slate-500 mt-1 px-1">
+                <span>SLOW (-4 MPH)</span>
+                <span class="text-emerald-400">ON TARGET</span>
+                <span>FAST (+4 MPH)</span>
+              </div>
+            </div>
+
+            <!-- Optional Secondary Targets -->
+            <div class="w-full flex items-center justify-center gap-6 mt-3 pt-3 border-t border-slate-800/80 text-xs">
+              <div class="flex items-center gap-1.5">
+                <span class="text-slate-400 font-semibold">Target RPM:</span>
+                <span id="coach-target-rpm" class="font-mono font-bold text-amber-300">--</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-slate-400 font-semibold">Target Resist:</span>
+                <span id="coach-target-res" class="font-mono font-bold text-rose-400">--</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upcoming Segment Preview -->
+          <div class="bg-slate-900/50 border border-slate-800/80 rounded-xl p-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-black uppercase text-slate-400">Next</span>
+              <span id="next-seg-label" class="text-sm font-bold text-slate-200">No upcoming segment</span>
+            </div>
+            <div id="next-seg-meta" class="font-mono text-xs font-bold text-cyan-400">--</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Real-Time Metrics Strip (iPad Landscape Friendly) -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <!-- Cadence -->
+      <div class="bg-card border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between relative overflow-hidden">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Cadence</span>
+        <div class="flex items-baseline gap-1.5 mt-1">
+          <span id="metric-cadence" class="font-mono text-3xl sm:text-4xl font-black text-cyan-400">0</span>
+          <span class="text-xs font-bold text-slate-500">RPM</span>
+        </div>
+        <div class="h-1 w-full bg-slate-800 rounded-full mt-2 overflow-hidden">
+          <div id="bar-cadence" class="h-full bg-cyan-400 transition-all duration-200" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Speed -->
+      <div class="bg-card border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between relative overflow-hidden">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Speed</span>
+        <div class="flex items-baseline gap-1.5 mt-1">
+          <span id="metric-speed" class="font-mono text-3xl sm:text-4xl font-black text-amber-400">0.0</span>
+          <span class="text-xs font-bold text-slate-500">MPH</span>
+        </div>
+        <div class="h-1 w-full bg-slate-800 rounded-full mt-2 overflow-hidden">
+          <div id="bar-speed" class="h-full bg-amber-400 transition-all duration-200" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Resistance -->
+      <div class="bg-card border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between relative overflow-hidden">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Resistance</span>
+        <div class="flex items-baseline gap-1.5 mt-1">
+          <span id="metric-resistance" class="font-mono text-3xl sm:text-4xl font-black text-rose-400">0</span>
+          <span class="text-xs font-bold text-slate-500">LVL</span>
+        </div>
+        <div class="h-1 w-full bg-slate-800 rounded-full mt-2 overflow-hidden">
+          <div id="bar-resistance" class="h-full bg-rose-400 transition-all duration-200" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Distance -->
+      <div class="bg-card border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Distance</span>
+        <div class="flex items-baseline gap-1.5 mt-1">
+          <span id="metric-distance" class="font-mono text-3xl sm:text-4xl font-black text-emerald-400">0.00</span>
+          <span class="text-xs font-bold text-slate-500">MI</span>
+        </div>
+        <div class="text-[10px] font-semibold text-slate-500 mt-2">Cumulative</div>
+      </div>
+
+      <!-- Calories -->
+      <div class="bg-card border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Calories</span>
+        <div class="flex items-baseline gap-1.5 mt-1">
+          <span id="metric-calories" class="font-mono text-3xl sm:text-4xl font-black text-orange-400">0</span>
+          <span class="text-xs font-bold text-slate-500">KCAL</span>
+        </div>
+        <div class="text-[10px] font-semibold text-slate-500 mt-2">Estimated Burn</div>
+      </div>
+
+      <!-- Heart Rate -->
+      <div class="bg-card border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Heart Rate</span>
+        <div class="flex items-baseline gap-1.5 mt-1">
+          <span id="metric-hr" class="font-mono text-3xl sm:text-4xl font-black text-pink-400">--</span>
+          <span class="text-xs font-bold text-slate-500">BPM</span>
+        </div>
+        <div class="text-[10px] font-semibold text-slate-500 mt-2">FTMS / Pulse</div>
+      </div>
+    </section>
+
+    <!-- Bottom Tabbed Area: Challenge Files Editor & Workout History -->
+    <section class="bg-panel border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-800 px-4 bg-slate-900/60">
+        <div class="flex items-center gap-1">
+          <button data-tab="challenges" class="tab-btn px-4 py-3 text-sm font-bold border-b-2 border-cyan-400 text-cyan-400 transition">Challenge Target Files</button>
+          <button data-tab="history" class="tab-btn px-4 py-3 text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">Workout History</button>
+        </div>
+        <div class="flex items-center gap-2 py-2">
+          <span id="adherence-pill" class="px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold">Adherence: --%</span>
+        </div>
+      </div>
+
+      <!-- TAB 1: Challenge Target Files -->
+      <div id="tab-challenges" class="p-4 flex flex-col gap-4">
+        <!-- File Management Toolbar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/70 p-3 rounded-xl border border-slate-800">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="challenge-file-select" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-semibold text-white focus:outline-none focus:border-cyan-500 min-w-[210px]">
+              <!-- Populated by JS -->
+            </select>
+            <button id="btn-new-file" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-white transition">+ New File</button>
+            <button id="btn-delete-file" class="px-3 py-2 rounded-lg bg-rose-950/60 hover:bg-rose-900/60 border border-rose-800/60 text-xs font-bold text-rose-300 transition">Delete</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-save-file" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">Save Changes</button>
+            <button id="btn-export-json" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-cyan-300 transition">Export JSON</button>
+            <label class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-amber-300 transition cursor-pointer">
+              Import JSON
+              <input id="input-import-json" type="file" accept=".json,application/json" class="hidden">
+            </label>
+          </div>
+        </div>
+
+        <!-- File Metadata Inputs -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Challenge File Name</label>
+            <input id="file-name-input" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Mapped YouTube Video URL / ID (Optional)</label>
+            <input id="file-video-input" type="text" placeholder="Auto-loads this video when file is selected" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+          </div>
+        </div>
+
+        <!-- Segments Table -->
+        <div class="overflow-x-auto border border-slate-800 rounded-xl">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-900 text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-800">
+                <th class="px-3 py-2.5">Start (MM:SS)</th>
+                <th class="px-3 py-2.5">End (MM:SS)</th>
+                <th class="px-3 py-2.5">Cue / Label</th>
+                <th class="px-3 py-2.5">Target MPH</th>
+                <th class="px-3 py-2.5">Opt. RPM</th>
+                <th class="px-3 py-2.5">Opt. Resist</th>
+                <th class="px-3 py-2.5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="segments-tbody" class="divide-y divide-slate-800/80 bg-slate-950/40">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <button id="btn-add-segment" class="self-start px-4 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-bold transition flex items-center gap-1.5">
+          <span>+ Add Challenge Segment</span>
+        </button>
+      </div>
+
+      <!-- TAB 2: Workout History -->
+      <div id="tab-history" class="p-4 hidden">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-slate-200">Completed Rides (Saved Locally)</h3>
+          <button id="btn-clear-history" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/50 text-xs font-bold text-slate-300 hover:text-rose-300 transition">Clear History</button>
+        </div>
+        <div class="overflow-x-auto border border-slate-800 rounded-xl">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-900 text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-800">
+                <th class="px-4 py-2.5">Date</th>
+                <th class="px-4 py-2.5">Challenge</th>
+                <th class="px-4 py-2.5">Duration</th>
+                <th class="px-4 py-2.5">Distance</th>
+                <th class="px-4 py-2.5">Avg Speed</th>
+                <th class="px-4 py-2.5">Avg RPM</th>
+                <th class="px-4 py-2.5">Calories</th>
+                <th class="px-4 py-2.5">Adherence</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody" class="divide-y divide-slate-800/80 bg-slate-950/40">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- YouTube IFrame API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & CONSTANTS
+    // =========================================================================
+    const FTMS_SERVICE_UUID = 0x1826;
+    const INDOOR_BIKE_DATA_UUID = 0x2AD2;
+
+    const STORAGE_KEY_FILES = 'c6_ridestudio_challenge_files_v1';
+    const STORAGE_KEY_HISTORY = 'c6_ridestudio_history_v1';
+
+    let bleDevice = null;
+    let bleCharacteristic = null;
+    let isSimMode = false;
+    let isWorkoutRunning = false;
+    let audioEnabled = true;
+
+    // Live metrics
+    let metrics = {
+      speedMph: 0,
+      cadenceRpm: 0,
+      resistance: 0,
+      distanceMiles: 0,
+      calories: 0,
+      heartRate: null,
+    };
+
+    // Workout accumulators
+    let elapsedSeconds = 0;
+    let workoutTimer = null;
+    let simTimer = null;
+    let sampleCount = 0;
+    let speedSum = 0;
+    let rpmSum = 0;
+    let targetTicks = 0;
+    let onTargetTicks = 0;
+    let lastActiveSegmentIndex = -1;
+
+    // YouTube Player
+    let ytPlayer = null;
+    let ytReady = false;
+    let currentVideoId = '';
+
+    // Audio Context for chime synthesis (no external files needed)
+    let audioCtx = null;
+
+    // Challenge Files
+    let challengeFiles = [];
+    let activeFileId = null;
+
+    // Default sample challenge file
+    const DEFAULT_FILES = [
+      {
+        id: 'default-hiit-1',
+        name: '20-Min Scenic Rolling Hills (Demo)',
+        videoUrl: '',
+        segments: [
+          { start: '00:00', end: '00:30', label: 'Warm-Up Spin', targetMph: 14.0, targetRpm: 75, targetRes: 25 },
+          { start: '00:30', end: '01:00', label: 'Steady Climb', targetMph: 17.5, targetRpm: 80, targetRes: 40 },
+          { start: '01:00', end: '01:30', label: 'Sprint Surge!', targetMph: 21.5, targetRpm: 100, targetRes: 45 },
+          { start: '01:30', end: '02:00', label: 'Active Recovery', targetMph: 13.0, targetRpm: 65, targetRes: 20 },
+          { start: '02:00', end: '03:00', label: 'Threshold Push', targetMph: 19.0, targetRpm: 88, targetRes: 50 },
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. UTILITIES (Time parsing, Toast, Audio Chime/Speech)
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-800 border-slate-600 text-slate-100',
+        success: 'bg-emerald-950/90 border-emerald-500 text-emerald-200',
+        error: 'bg-rose-950/90 border-rose-500 text-rose-200',
+        warn: 'bg-amber-950/90 border-amber-500 text-amber-200',
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-bold flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function parseTimeToSeconds(val) {
+      if (typeof val === 'number') return val;
+      if (!val) return 0;
+      const parts = String(val).trim().split(':').map(Number);
+      if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+        return parts[0] * 60 + parts[1];
+      }
+      const num = parseFloat(val);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function formatSeconds(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function extractYouTubeId(input) {
+      if (!input) return '';
+      const trimmed = input.trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+      const match = trimmed.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/);
+      return match ? match[1] : '';
+    }
+
+    function playChime() {
+      if (!audioEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.45);
+      } catch (e) {
+        // Ignore audio context autoplay errors
+      }
+    }
+
+    function speakCue(text) {
+      if (!audioEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.rate = 1.05;
+        u.pitch = 1.0;
+        window.speechSynthesis.speak(u);
+      } catch (e) {
+        // Ignore speech synthesis errors
+      }
+    }
+
+    // =========================================================================
+    // 3. WEB BLUETOOTH (FTMS 0x1826 / 0x2AD2)
+    // =========================================================================
+    async function connectBluetooth() {
+      if (!navigator.bluetooth) {
+        showToast('Web Bluetooth not supported in this browser. Try Chrome/Edge/Bluefy or Demo Mode.', 'error');
+        return;
+      }
+      try {
+        updateConnStatus('SEARCHING...', 'bg-amber-400', 'text-amber-300');
+        bleDevice = await navigator.bluetooth.requestDevice({
+          filters: [
+            { services: [FTMS_SERVICE_UUID] },
+            { namePrefix: 'IC Bike' },
+          ],
+          optionalServices: [FTMS_SERVICE_UUID]
+        });
+
+        bleDevice.addEventListener('gattserverdisconnected', () => {
+          updateConnStatus('DISCONNECTED', 'bg-slate-500', 'text-slate-300');
+          showToast('Bowflex C6 disconnected.', 'warn');
+        });
+
+        const server = await bleDevice.gatt.connect();
+        const service = await server.getPrimaryService(FTMS_SERVICE_UUID);
+        bleCharacteristic = await service.getCharacteristic(INDOOR_BIKE_DATA_UUID);
+
+        await bleCharacteristic.startNotifications();
+        bleCharacteristic.addEventListener('characteristicvaluechanged', handleFtmsData);
+
+        if (isSimMode) toggleSimMode(false);
+        updateConnStatus(`CONNECTED: ${bleDevice.name || 'C6'}`, 'bg-emerald-400', 'text-emerald-300');
+        showToast('Connected to Bowflex C6! Live data streaming.', 'success');
+      } catch (err) {
+        console.error(err);
+        updateConnStatus('DISCONNECTED', 'bg-slate-500', 'text-slate-300');
+        if (err.name !== 'NotFoundError') {
+          showToast(`Bluetooth error: ${err.message}`, 'error');
+        }
+      }
+    }
+
+    function handleFtmsData(event) {
+      const value = event.target.value; // DataView
+      if (value.byteLength < 4) return;
+      let offset = 0;
+
+      const flags = value.getUint16(offset, true);
+      offset += 2;
+
+      // Bit 0: 0 = Instantaneous Speed present (0.01 km/h)
+      if ((flags & (1 << 0)) === 0) {
+        const speedKmh = value.getUint16(offset, true) * 0.01;
+        metrics.speedMph = speedKmh * 0.621371;
+        offset += 2;
+      }
+
+      // Bit 1: Average Speed present
+      if ((flags & (1 << 1)) !== 0) offset += 2;
+
+      // Bit 2: Instantaneous Cadence present (0.5 RPM)
+      if ((flags & (1 << 2)) !== 0) {
+        metrics.cadenceRpm = value.getUint16(offset, true) * 0.5;
+        offset += 2;
+      }
+
+      // Bit 3: Average Cadence present
+      if ((flags & (1 << 3)) !== 0) offset += 2;
+
+      // Bit 4: Total Distance present (24-bit uint meters)
+      if ((flags & (1 << 4)) !== 0 && offset + 3 <= value.byteLength) {
+        const b0 = value.getUint8(offset);
+        const b1 = value.getUint8(offset + 1);
+        const b2 = value.getUint8(offset + 2);
+        const meters = b0 | (b1 << 8) | (b2 << 16);
+        metrics.distanceMiles = meters * 0.000621371;
+        offset += 3;
+      }
+
+      // Bit 5: Resistance Level present (sint16)
+      if ((flags & (1 << 5)) !== 0 && offset + 2 <= value.byteLength) {
+        metrics.resistance = value.getInt16(offset, true);
+        offset += 2;
+      }
+
+      // Bit 6: Instantaneous Power present
+      if ((flags & (1 << 6)) !== 0) offset += 2;
+
+      // Bit 7: Average Power present
+      if ((flags & (1 << 7)) !== 0) offset += 2;
+
+      // Bit 8: Expended Energy present
+      if ((flags & (1 << 8)) !== 0 && offset + 5 <= value.byteLength) {
+        metrics.calories = value.getUint16(offset, true);
+        offset += 5;
+      }
+
+      // Bit 9: Heart Rate present (uint8)
+      if ((flags & (1 << 9)) !== 0 && offset + 1 <= value.byteLength) {
+        metrics.heartRate = value.getUint8(offset);
+        offset += 1;
+      }
+
+      renderMetrics();
+    }
+
+    function updateConnStatus(text, dotClass, textClass) {
+      document.getElementById('conn-text').textContent = text;
+      document.getElementById('conn-text').className = textClass;
+      document.getElementById('conn-dot').className = `w-2.5 h-2.5 rounded-full ${dotClass}`;
+    }
+
+    // =========================================================================
+    // 4. DEMO / SIMULATION MODE
+    // =========================================================================
+    function toggleSimMode(forceState) {
+      isSimMode = typeof forceState === 'boolean' ? forceState : !isSimMode;
+      const panel = document.getElementById('sim-panel');
+      const label = document.getElementById('sim-btn-label');
+
+      if (isSimMode) {
+        panel.classList.remove('hidden');
+        label.textContent = 'Exit Demo';
+        updateConnStatus('DEMO SIMULATION', 'bg-amber-400', 'text-amber-300');
+        showToast('Demo Mode enabled. Adjust sliders to ride!', 'info');
+
+        if (simTimer) clearInterval(simTimer);
+        simTimer = setInterval(() => {
+          const rpm = parseFloat(document.getElementById('sim-cadence-slider').value);
+          const res = parseFloat(document.getElementById('sim-resistance-slider').value);
+          metrics.cadenceRpm = rpm;
+          metrics.resistance = res;
+          // Realistic-feeling MPH approximation based on RPM & resistance
+          metrics.speedMph = rpm === 0 ? 0 : Math.max(0, (rpm * 0.21) + (res * 0.06) - 1.2);
+          metrics.heartRate = rpm === 0 ? 72 : Math.min(185, Math.round(92 + rpm * 0.55 + res * 0.35));
+          if (isWorkoutRunning) {
+            metrics.distanceMiles += metrics.speedMph / 3600;
+            metrics.calories += (metrics.speedMph * 0.012);
+          }
+          renderMetrics();
+        }, 1000);
+      } else {
+        panel.classList.add('hidden');
+        label.textContent = 'Demo Mode';
+        if (simTimer) clearInterval(simTimer);
+        if (!bleDevice || !bleDevice.gatt.connected) {
+          updateConnStatus('DISCONNECTED', 'bg-slate-500', 'text-slate-300');
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. YOUTUBE PLAYER INTEGRATION
+    // =========================================================================
+    window.onYouTubeIframeAPIReady = function () {
+      ytReady = true;
+    };
+
+    function applyIframeAttributes() {
+      const iframe = document.querySelector('#yt-player');
+      if (iframe && iframe.tagName === 'IFRAME') {
+        iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        iframe.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+      }
+    }
+
+    function handleYouTubeError(event) {
+      const code = event.data;
+      const overlay = document.getElementById('yt-error-overlay');
+      const title = document.getElementById('yt-error-title');
+      const desc = document.getElementById('yt-error-desc');
+      const openBtn = document.getElementById('yt-error-open-btn');
+
+      const messages = {
+        100: 'The requested video was not found or has been removed/made private.',
+        101: 'The video owner has disabled playback on embedded players.',
+        150: 'The video owner has disabled playback on embedded players.',
+        153: 'YouTube Player Configuration Error (Error 153). The browser did not send a valid HTTP Referer/origin header, or playback is restricted in this frame.'
+      };
+
+      title.textContent = `YouTube Error ${code}`;
+      desc.textContent = messages[code] || `Playback failed with YouTube error code ${code}. You can open the video directly on YouTube instead.`;
+      openBtn.href = currentVideoId ? `https://www.youtube.com/watch?v=${currentVideoId}` : '#';
+      overlay.classList.remove('hidden');
+      showToast(`YouTube Error ${code}: Use "Open on YouTube" to watch directly.`, 'error');
+    }
+
+    function loadYouTubeVideo(input) {
+      const id = extractYouTubeId(input);
+      if (!id) {
+        showToast('Please enter a valid YouTube URL or 11-character Video ID.', 'warn');
+        return;
+      }
+      currentVideoId = id;
+      const watchUrl = `https://www.youtube.com/watch?v=${id}`;
+
+      const extBtn = document.getElementById('btn-open-yt-external');
+      extBtn.href = watchUrl;
+      extBtn.classList.remove('hidden');
+
+      document.getElementById('yt-error-open-btn').href = watchUrl;
+      document.getElementById('yt-error-overlay').classList.add('hidden');
+      document.getElementById('yt-placeholder').classList.add('hidden');
+
+      if (!ytReady) {
+        showToast('YouTube player is still loading. Try again in a moment.', 'info');
+        return;
+      }
+      if (ytPlayer && ytPlayer.loadVideoById) {
+        ytPlayer.loadVideoById(id);
+        applyIframeAttributes();
+      } else {
+        const playerVars = {
+          autoplay: 0,
+          playsinline: 1,
+          modestbranding: 1,
+          rel: 0
+        };
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          playerVars.origin = window.location.origin;
+        }
+
+        ytPlayer = new YT.Player('yt-player', {
+          height: '100%',
+          width: '100%',
+          videoId: id,
+          playerVars: playerVars,
+          events: {
+            onReady: () => {
+              applyIframeAttributes();
+            },
+            onError: handleYouTubeError,
+            onStateChange: (e) => {
+              if (e.data === YT.PlayerState.PLAYING && !isWorkoutRunning) {
+                startWorkout();
+              } else if (e.data === YT.PlayerState.PAUSED && isWorkoutRunning) {
+                pauseWorkout();
+              }
+            }
+          }
+        });
+        applyIframeAttributes();
+      }
+      showToast('YouTube video loaded!', 'success');
+    }
+
+    // =========================================================================
+    // 6. WORKOUT TIMER & LIVE TARGET SYNC
+    // =========================================================================
+    function startWorkout() {
+      if (isWorkoutRunning) return;
+      isWorkoutRunning = true;
+      document.getElementById('btn-workout-start').classList.add('hidden');
+      document.getElementById('btn-workout-pause').classList.remove('hidden');
+
+      if (ytPlayer && ytPlayer.playVideo) {
+        try { ytPlayer.playVideo(); } catch (e) {}
+      }
+
+      workoutTimer = setInterval(() => {
+        if (ytPlayer && ytPlayer.getCurrentTime && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) {
+          elapsedSeconds = ytPlayer.getCurrentTime();
+        } else {
+          elapsedSeconds += 1;
+        }
+
+        // Accumulate stats
+        sampleCount += 1;
+        speedSum += metrics.speedMph;
+        rpmSum += metrics.cadenceRpm;
+
+        updateCoachPanel();
+        document.getElementById('metric-time').textContent = formatSeconds(elapsedSeconds);
+      }, 1000);
+    }
+
+    function pauseWorkout() {
+      isWorkoutRunning = false;
+      clearInterval(workoutTimer);
+      document.getElementById('btn-workout-start').classList.remove('hidden');
+      document.getElementById('btn-workout-pause').classList.add('hidden');
+      if (ytPlayer && ytPlayer.pauseVideo) {
+        try { ytPlayer.pauseVideo(); } catch (e) {}
+      }
+    }
+
+    function finishWorkout() {
+      pauseWorkout();
+      if (elapsedSeconds < 5) {
+        showToast('Workout too short to save (minimum 5 seconds).', 'info');
+        resetWorkoutStats();
+        return;
+      }
+
+      const activeFile = getActiveFile();
+      const adherence = targetTicks > 0 ? Math.round((onTargetTicks / targetTicks) * 100) : null;
+      const entry = {
+        date: new Date().toLocaleString(),
+        challengeName: activeFile ? activeFile.name : 'Free Ride',
+        duration: formatSeconds(elapsedSeconds),
+        distance: metrics.distanceMiles.toFixed(2) + ' mi',
+        avgSpeed: sampleCount > 0 ? (speedSum / sampleCount).toFixed(1) + ' mph' : '0.0 mph',
+        avgRpm: sampleCount > 0 ? Math.round(rpmSum / sampleCount) + ' rpm' : '0 rpm',
+        calories: Math.round(metrics.calories),
+        adherence: adherence !== null ? adherence + '%' : '--'
+      };
+
+      const history = loadHistory();
+      history.unshift(entry);
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(history));
+      renderHistory();
+      showToast('Workout saved to History!', 'success');
+      resetWorkoutStats();
+    }
+
+    function resetWorkoutStats() {
+      elapsedSeconds = 0;
+      sampleCount = 0;
+      speedSum = 0;
+      rpmSum = 0;
+      targetTicks = 0;
+      onTargetTicks = 0;
+      lastActiveSegmentIndex = -1;
+      metrics.distanceMiles = 0;
+      metrics.calories = 0;
+      document.getElementById('metric-time').textContent = '00:00';
+      document.getElementById('adherence-pill').textContent = 'Adherence: --%';
+      renderMetrics();
+      updateCoachPanel();
+    }
+
+    function updateCoachPanel() {
+      const file = getActiveFile();
+      const card = document.getElementById('coach-card');
+      const badge = document.getElementById('coach-status-badge');
+      const segLabel = document.getElementById('active-seg-label');
+      const targetSpeedEl = document.getElementById('coach-target-speed');
+      const targetRpmEl = document.getElementById('coach-target-rpm');
+      const targetResEl = document.getElementById('coach-target-res');
+      const nextLabel = document.getElementById('next-seg-label');
+      const nextMeta = document.getElementById('next-seg-meta');
+      const marker = document.getElementById('coach-gauge-marker');
+
+      if (!file || !file.segments || file.segments.length === 0) {
+        segLabel.textContent = 'Free Ride (No Segments)';
+        targetSpeedEl.textContent = '--';
+        targetRpmEl.textContent = '--';
+        targetResEl.textContent = '--';
+        badge.textContent = 'OPEN RIDE';
+        nextLabel.textContent = 'Add segments below';
+        nextMeta.textContent = '--';
+        return;
+      }
+
+      // Find active and next segment
+      let activeIdx = -1;
+      let nextIdx = -1;
+      for (let i = 0; i < file.segments.length; i++) {
+        const s = parseTimeToSeconds(file.segments[i].start);
+        const e = parseTimeToSeconds(file.segments[i].end);
+        if (elapsedSeconds >= s && elapsedSeconds < e) {
+          activeIdx = i;
+          nextIdx = i + 1 < file.segments.length ? i + 1 : -1;
+          break;
+        }
+        if (elapsedSeconds < s && nextIdx === -1) {
+          nextIdx = i;
+        }
+      }
+
+      if (activeIdx !== -1) {
+        const seg = file.segments[activeIdx];
+        segLabel.textContent = seg.label || 'Challenge Segment';
+        const targetMph = parseFloat(seg.targetMph) || 0;
+        targetSpeedEl.textContent = targetMph.toFixed(1);
+        targetRpmEl.textContent = seg.targetRpm || '--';
+        targetResEl.textContent = seg.targetRes || '--';
+
+        // Trigger audio/visual cue on segment change
+        if (activeIdx !== lastActiveSegmentIndex) {
+          lastActiveSegmentIndex = activeIdx;
+          playChime();
+          speakCue(`${seg.label}. Target speed ${targetMph} miles per hour.`);
+        }
+
+        // Compare current speed to target speed
+        const diff = metrics.speedMph - targetMph;
+        // Map diff [-4, +4] to [0%, 100%]
+        const pct = Math.max(0, Math.min(100, 50 + (diff / 4) * 50));
+        marker.style.left = `${pct}%`;
+
+        targetTicks += 1;
+        if (Math.abs(diff) <= 1.0) {
+          onTargetTicks += 1;
+          badge.textContent = 'ON TARGET';
+          badge.className = 'px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-500 text-xs font-black uppercase tracking-widest text-emerald-300 mb-3';
+          card.style.borderColor = '#10B981';
+        } else if (diff < -1.0) {
+          badge.textContent = 'SPEED UP ▲';
+          badge.className = 'px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-500 text-xs font-black uppercase tracking-widest text-amber-300 mb-3';
+          card.style.borderColor = '#F59E0B';
+        } else {
+          badge.textContent = 'SLOW DOWN ▼';
+          badge.className = 'px-4 py-1.5 rounded-full bg-rose-500/20 border border-rose-500 text-xs font-black uppercase tracking-widest text-rose-300 mb-3';
+          card.style.borderColor = '#EF4444';
+        }
+
+        const adh = Math.round((onTargetTicks / targetTicks) * 100);
+        document.getElementById('adherence-pill').textContent = `Adherence: ${adh}%`;
+      } else {
+        segLabel.textContent = 'Between Segments';
+        targetSpeedEl.textContent = '--';
+        targetRpmEl.textContent = '--';
+        targetResEl.textContent = '--';
+        badge.textContent = 'RECOVERY / READY';
+        badge.className = 'px-4 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-xs font-black uppercase tracking-widest text-slate-300 mb-3';
+        card.style.borderColor = '#1E293B';
+      }
+
+      if (nextIdx !== -1) {
+        const nxt = file.segments[nextIdx];
+        nextLabel.textContent = `${nxt.label} (${nxt.start})`;
+        nextMeta.textContent = `${parseFloat(nxt.targetMph).toFixed(1)} MPH`;
+      } else {
+        nextLabel.textContent = 'Final segment / Cool down';
+        nextMeta.textContent = '--';
+      }
+
+      // Highlight row in table
+      document.querySelectorAll('#segments-tbody tr').forEach((tr, idx) => {
+        if (idx === activeIdx) {
+          tr.classList.add('bg-cyan-500/15', 'border-l-4', 'border-l-cyan-400');
+        } else {
+          tr.classList.remove('bg-cyan-500/15', 'border-l-4', 'border-l-cyan-400');
+        }
+      });
+    }
+
+    function renderMetrics() {
+      document.getElementById('metric-cadence').textContent = Math.round(metrics.cadenceRpm);
+      document.getElementById('metric-speed').textContent = metrics.speedMph.toFixed(1);
+      document.getElementById('coach-current-speed').textContent = metrics.speedMph.toFixed(1);
+      document.getElementById('metric-resistance').textContent = Math.round(metrics.resistance);
+      document.getElementById('metric-distance').textContent = metrics.distanceMiles.toFixed(2);
+      document.getElementById('metric-calories').textContent = Math.round(metrics.calories);
+      document.getElementById('metric-hr').textContent = metrics.heartRate ? metrics.heartRate : '--';
+
+      document.getElementById('bar-cadence').style.width = `${Math.min(100, (metrics.cadenceRpm / 120) * 100)}%`;
+      document.getElementById('bar-speed').style.width = `${Math.min(100, (metrics.speedMph / 30) * 100)}%`;
+      document.getElementById('bar-resistance').style.width = `${Math.min(100, (metrics.resistance / 100) * 100)}%`;
+    }
+
+    // =========================================================================
+    // 7. CHALLENGE TARGET FILES (localStorage + JSON Export/Import)
+    // =========================================================================
+    function loadChallengeFiles() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_FILES);
+        challengeFiles = raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(DEFAULT_FILES));
+      } catch (e) {
+        challengeFiles = JSON.parse(JSON.stringify(DEFAULT_FILES));
+      }
+      if (!challengeFiles.length) challengeFiles = JSON.parse(JSON.stringify(DEFAULT_FILES));
+      activeFileId = challengeFiles[0].id;
+      renderFileSelector();
+      renderActiveFileEditor();
+    }
+
+    function saveChallengeFilesToStorage() {
+      localStorage.setItem(STORAGE_KEY_FILES, JSON.stringify(challengeFiles));
+    }
+
+    function getActiveFile() {
+      return challengeFiles.find(f => f.id === activeFileId) || challengeFiles[0];
+    }
+
+    function renderFileSelector() {
+      const sel = document.getElementById('challenge-file-select');
+      sel.innerHTML = '';
+      challengeFiles.forEach(f => {
+        const opt = document.createElement('option');
+        opt.value = f.id;
+        opt.textContent = f.name;
+        if (f.id === activeFileId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderActiveFileEditor() {
+      const file = getActiveFile();
+      if (!file) return;
+      document.getElementById('file-name-input').value = file.name || '';
+      document.getElementById('file-video-input').value = file.videoUrl || '';
+
+      const tbody = document.getElementById('segments-tbody');
+      tbody.innerHTML = '';
+      file.segments.forEach((seg, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-900/60 transition';
+        tr.innerHTML = `
+          <td class="px-2 py-2"><input data-idx="${idx}" data-field="start" type="text" value="${seg.start}" class="seg-input w-20 bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-xs text-white"></td>
+          <td class="px-2 py-2"><input data-idx="${idx}" data-field="end" type="text" value="${seg.end}" class="seg-input w-20 bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-xs text-white"></td>
+          <td class="px-2 py-2"><input data-idx="${idx}" data-field="label" type="text" value="${seg.label}" class="seg-input w-full min-w-[140px] bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white"></td>
+          <td class="px-2 py-2"><input data-idx="${idx}" data-field="targetMph" type="number" step="0.5" value="${seg.targetMph}" class="seg-input w-20 bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-xs text-cyan-300 font-bold"></td>
+          <td class="px-2 py-2"><input data-idx="${idx}" data-field="targetRpm" type="number" value="${seg.targetRpm || ''}" placeholder="--" class="seg-input w-16 bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-xs text-amber-300"></td>
+          <td class="px-2 py-2"><input data-idx="${idx}" data-field="targetRes" type="number" value="${seg.targetRes || ''}" placeholder="--" class="seg-input w-16 bg-slate-900 border border-slate-700 rounded px-2 py-1 font-mono text-xs text-rose-300"></td>
+          <td class="px-2 py-2 text-right"><button data-idx="${idx}" class="btn-del-seg px-2 py-1 rounded bg-rose-950/60 hover:bg-rose-900 text-rose-300 text-xs font-bold">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('.seg-input').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const i = parseInt(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          file.segments[i][field] = e.target.value;
+          saveChallengeFilesToStorage();
+        });
+      });
+
+      tbody.querySelectorAll('.btn-del-seg').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const i = parseInt(e.target.dataset.idx);
+          file.segments.splice(i, 1);
+          saveChallengeFilesToStorage();
+          renderActiveFileEditor();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 8. WORKOUT HISTORY
+    // =========================================================================
+    function loadHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY)) || [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function renderHistory() {
+      const history = loadHistory();
+      const tbody = document.getElementById('history-tbody');
+      tbody.innerHTML = '';
+      if (!history.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-6 text-center text-slate-500 text-xs">No completed rides yet. Finish a workout to log it here!</td></tr>`;
+        return;
+      }
+      history.forEach(h => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-900/50';
+        tr.innerHTML = `
+          <td class="px-4 py-2.5 text-xs text-slate-400 whitespace-nowrap">${h.date}</td>
+          <td class="px-4 py-2.5 text-xs font-bold text-white">${h.challengeName}</td>
+          <td class="px-4 py-2.5 font-mono text-xs text-cyan-400">${h.duration}</td>
+          <td class="px-4 py-2.5 font-mono text-xs text-emerald-400">${h.distance}</td>
+          <td class="px-4 py-2.5 font-mono text-xs text-amber-400">${h.avgSpeed}</td>
+          <td class="px-4 py-2.5 font-mono text-xs text-slate-200">${h.avgRpm}</td>
+          <td class="px-4 py-2.5 font-mono text-xs text-orange-400">${h.calories}</td>
+          <td class="px-4 py-2.5 font-mono text-xs font-bold text-emerald-300">${h.adherence}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS & INIT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.location.protocol === 'file:') {
+        document.getElementById('file-protocol-warning').classList.remove('hidden');
+      }
+      loadChallengeFiles();
+      renderHistory();
+
+      // Top bar actions
+      document.getElementById('btn-connect-ble').addEventListener('click', connectBluetooth);
+      document.getElementById('btn-toggle-sim').addEventListener('click', () => toggleSimMode());
+      document.getElementById('btn-workout-start').addEventListener('click', startWorkout);
+      document.getElementById('btn-workout-pause').addEventListener('click', pauseWorkout);
+      document.getElementById('btn-workout-finish').addEventListener('click', finishWorkout);
+
+      document.getElementById('btn-toggle-audio').addEventListener('click', () => {
+        audioEnabled = !audioEnabled;
+        document.getElementById('audio-icon-on').classList.toggle('hidden', !audioEnabled);
+        document.getElementById('audio-icon-off').classList.toggle('hidden', audioEnabled);
+        showToast(audioEnabled ? 'Coach audio cues enabled' : 'Coach audio muted', 'info');
+      });
+
+      // Sim sliders display
+      document.getElementById('sim-cadence-slider').addEventListener('input', (e) => {
+        document.getElementById('sim-cadence-val').textContent = e.target.value;
+      });
+      document.getElementById('sim-resistance-slider').addEventListener('input', (e) => {
+        document.getElementById('sim-resistance-val').textContent = e.target.value;
+      });
+
+      // YouTube loader
+      document.getElementById('btn-load-yt').addEventListener('click', () => {
+        loadYouTubeVideo(document.getElementById('yt-url-input').value);
+      });
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.className = 'tab-btn px-4 py-3 text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition';
+          });
+          btn.className = 'tab-btn px-4 py-3 text-sm font-bold border-b-2 border-cyan-400 text-cyan-400 transition';
+          const target = btn.dataset.tab;
+          document.getElementById('tab-challenges').classList.toggle('hidden', target !== 'challenges');
+          document.getElementById('tab-history').classList.toggle('hidden', target !== 'history');
+        });
+      });
+
+      // Challenge File CRUD
+      document.getElementById('challenge-file-select').addEventListener('change', (e) => {
+        activeFileId = e.target.value;
+        renderActiveFileEditor();
+        const file = getActiveFile();
+        if (file && file.videoUrl) {
+          document.getElementById('yt-url-input').value = file.videoUrl;
+          loadYouTubeVideo(file.videoUrl);
+        }
+        updateCoachPanel();
+      });
+
+      document.getElementById('btn-new-file').addEventListener('click', () => {
+        const newFile = {
+          id: 'file-' + Date.now(),
+          name: `New Challenge ${challengeFiles.length + 1}`,
+          videoUrl: document.getElementById('yt-url-input').value || '',
+          segments: [
+            { start: '00:00', end: '01:00', label: 'Warm Up', targetMph: 14.0, targetRpm: 75, targetRes: 25 }
+          ]
+        };
+        challengeFiles.push(newFile);
+        activeFileId = newFile.id;
+        saveChallengeFilesToStorage();
+        renderFileSelector();
+        renderActiveFileEditor();
+        showToast('Created new challenge file.', 'success');
+      });
+
+      document.getElementById('btn-save-file').addEventListener('click', () => {
+        const file = getActiveFile();
+        if (!file) return;
+        file.name = document.getElementById('file-name-input').value.trim() || 'Untitled Challenge';
+        file.videoUrl = document.getElementById('file-video-input').value.trim();
+        saveChallengeFilesToStorage();
+        renderFileSelector();
+        showToast('Challenge file saved!', 'success');
+      });
+
+      document.getElementById('btn-delete-file').addEventListener('click', () => {
+        if (challengeFiles.length <= 1) {
+          showToast('Cannot delete the last remaining challenge file.', 'warn');
+          return;
+        }
+        challengeFiles = challengeFiles.filter(f => f.id !== activeFileId);
+        activeFileId = challengeFiles[0].id;
+        saveChallengeFilesToStorage();
+        renderFileSelector();
+        renderActiveFileEditor();
+        showToast('Challenge file deleted.', 'info');
+      });
+
+      document.getElementById('btn-add-segment').addEventListener('click', () => {
+        const file = getActiveFile();
+        if (!file) return;
+        const lastEnd = file.segments.length ? file.segments[file.segments.length - 1].end : '00:00';
+        const nextEnd = formatSeconds(parseTimeToSeconds(lastEnd) + 60);
+        file.segments.push({ start: lastEnd, end: nextEnd, label: 'New Interval', targetMph: 18.0, targetRpm: 85, targetRes: 40 });
+        saveChallengeFilesToStorage();
+        renderActiveFileEditor();
+      });
+
+      // Export JSON
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const file = getActiveFile();
+        if (!file) return;
+        const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${file.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported challenge JSON file.', 'success');
+      });
+
+      // Import JSON
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!parsed.name || !Array.isArray(parsed.segments)) {
+              throw new Error('Invalid challenge JSON structure');
+            }
+            parsed.id = 'file-' + Date.now();
+            challengeFiles.push(parsed);
+            activeFileId = parsed.id;
+            saveChallengeFilesToStorage();
+            renderFileSelector();
+            renderActiveFileEditor();
+            showToast(`Imported "${parsed.name}"!`, 'success');
+          } catch (err) {
+            showToast('Failed to import JSON: ' + err.message, 'error');
+          }
+        };
+        reader.readAsText(f);
+        e.target.value = '';
+      });
+
+      // Clear History
+      document.getElementById('btn-clear-history').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY_HISTORY);
+        renderHistory();
+        showToast('Workout history cleared.', 'info');
+      });
+    });
+  </script>
+</body>
+</html>
